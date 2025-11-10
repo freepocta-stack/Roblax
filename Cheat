@@ -1,0 +1,223 @@
+-- SWILL Universal Roblox Injector
+-- Авто-инжект во всех играх
+
+local function SafeLoad()
+    pcall(function()
+        -- Ждем загрузку игры
+        if not game:IsLoaded() then
+            game.Loaded:Wait()
+        end
+        
+        -- Основной чит-меню
+        local Players = game:GetService("Players")
+        local LocalPlayer = Players.LocalPlayer
+        local RunService = game:GetService("RunService")
+        local UserInputService = game:GetService("UserInputService")
+        local CoreGui = game:GetService("CoreGui")
+        
+        -- Удаляем старое меню если есть
+        if CoreGui:FindFirstChild("SWILL_Menu") then
+            CoreGui:FindFirstChild("SWILL_Menu"):Destroy()
+        end
+        
+        -- Создаем GUI
+        local ScreenGui = Instance.new("ScreenGui")
+        ScreenGui.Name = "SWILL_Menu"
+        ScreenGui.Parent = CoreGui
+        
+        local MainFrame = Instance.new("Frame")
+        MainFrame.Size = UDim2.new(0, 300, 0, 200)
+        MainFrame.Position = UDim2.new(0.5, -150, 0.5, -100)
+        MainFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        MainFrame.Active = true
+        MainFrame.Draggable = true
+        MainFrame.Parent = ScreenGui
+        
+        -- Заголовок
+        local Title = Instance.new("TextLabel")
+        Title.Size = UDim2.new(1, 0, 0, 30)
+        Title.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+        Title.Text = "SWILL CHEAT - INSERT TOGGLE"
+        Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+        Title.Font = Enum.Font.GothamBold
+        Title.Parent = MainFrame
+        
+        -- Переменные читов
+        local Cheats = {
+            Aimbot = false,
+            ESP = false,
+            Speed = false,
+            Fly = false,
+            Noclip = false
+        }
+        
+        -- Функция создания кнопок
+        local function CreateButton(text, ypos, cheatName)
+            local btn = Instance.new("TextButton")
+            btn.Size = UDim2.new(0.9, 0, 0, 30)
+            btn.Position = UDim2.new(0.05, 0, ypos, 0)
+            btn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+            btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+            btn.Text = text
+            btn.Font = Enum.Font.Gotham
+            btn.Parent = MainFrame
+            
+            btn.MouseButton1Click:Connect(function()
+                Cheats[cheatName] = not Cheats[cheatName]
+                if Cheats[cheatName] then
+                    btn.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+                    btn.Text = text .. ": ON"
+                else
+                    btn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+                    btn.Text = text .. ": OFF"
+                end
+            end)
+        end
+        
+        -- Создаем кнопки
+        CreateButton("Aimbot", 0.2, "Aimbot")
+        CreateButton("ESP", 0.35, "ESP")
+        CreateButton("Speed Hack", 0.5, "Speed")
+        CreateButton("Fly Hack", 0.65, "Fly")
+        
+        -- Aimbot функция
+        local function AimbotLoop()
+            while Cheats.Aimbot and wait(0.1) do
+                pcall(function()
+                    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Head") then
+                        local closest = nil
+                        local dist = math.huge
+                        
+                        for _, player in pairs(Players:GetPlayers()) do
+                            if player ~= LocalPlayer and player.Character then
+                                local head = player.Character:FindFirstChild("Head")
+                                if head then
+                                    local distance = (head.Position - LocalPlayer.Character.Head.Position).magnitude
+                                    if distance < dist then
+                                        dist = distance
+                                        closest = player
+                                    end
+                                end
+                            end
+                        end
+                        
+                        if closest and closest.Character then
+                            workspace.CurrentCamera.CFrame = CFrame.new(
+                                workspace.CurrentCamera.CFrame.Position,
+                                closest.Character.Head.Position
+                            )
+                        end
+                    end
+                end)
+            end
+        end
+        
+        -- ESP функция
+        local function ESPLoop()
+            while Cheats.ESP and wait(1) do
+                pcall(function()
+                    for _, player in pairs(Players:GetPlayers()) do
+                        if player ~= LocalPlayer and player.Character then
+                            if not player.Character:FindFirstChild("SWILL_ESP") then
+                                local highlight = Instance.new("Highlight")
+                                highlight.Name = "SWILL_ESP"
+                                highlight.FillColor = Color3.fromRGB(255, 0, 0)
+                                highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+                                highlight.FillTransparency = 0.7
+                                highlight.Parent = player.Character
+                                highlight.Adornee = player.Character
+                            end
+                        end
+                    end
+                end)
+            end
+        end
+        
+        -- Speed функция
+        local function SpeedLoop()
+            while wait(0.5) do
+                pcall(function()
+                    if LocalPlayer.Character then
+                        if Cheats.Speed then
+                            LocalPlayer.Character.Humanoid.WalkSpeed = 50
+                        else
+                            LocalPlayer.Character.Humanoid.WalkSpeed = 16
+                        end
+                    end
+                end)
+            end
+        end
+        
+        -- Fly функция
+        local function FlyLoop()
+            pcall(function()
+                if Cheats.Fly and LocalPlayer.Character then
+                    local humanoid = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+                    if humanoid then
+                        humanoid.PlatformStand = true
+                    end
+                elseif LocalPlayer.Character then
+                    local humanoid = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+                    if humanoid then
+                        humanoid.PlatformStand = false
+                    end
+                end
+            end)
+        end
+        
+        -- Запускаем потоки
+        spawn(AimbotLoop)
+        spawn(ESPLoop) 
+        spawn(SpeedLoop)
+        
+        -- Обработчик Fly
+        game:GetService("RunService").Heartbeat:Connect(FlyLoop)
+        
+        -- Noclip
+        game:GetService("RunService").Stepped:Connect(function()
+            pcall(function()
+                if Cheats.Noclip and LocalPlayer.Character then
+                    for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
+                        if part:IsA("BasePart") then
+                            part.CanCollide = false
+                        end
+                    end
+                end
+            end)
+        end)
+        
+        -- Горячие клавиши
+        UserInputService.InputBegan:Connect(function(input)
+            if input.KeyCode == Enum.KeyCode.Insert then
+                MainFrame.Visible = not MainFrame.Visible
+            elseif input.KeyCode == Enum.KeyCode.F1 then
+                Cheats.Aimbot = not Cheats.Aimbot
+            elseif input.KeyCode == Enum.KeyCode.F2 then
+                Cheats.Speed = not Cheats.Speed
+            elseif input.KeyCode == Enum.KeyCode.F3 then
+                Cheats.Fly = not Cheats.Fly
+            elseif input.KeyCode == Enum.KeyCode.F4 then
+                Cheats.Noclip = not Cheats.Noclip
+            end
+        end)
+        
+        print("🎯 SWILL Cheat loaded! Press INSERT to toggle menu")
+        print("🎯 Hotkeys: F1-Aimbot, F2-Speed, F3-Fly, F4-Noclip")
+    end)
+end
+
+-- Авто-инжект при смене игры
+if game:IsLoaded() then
+    SafeLoad()
+else
+    game.Loaded:Once(SafeLoad)
+end
+
+-- Инжект при телепортации
+game:GetService("Players").LocalPlayer.OnTeleport:Connect(function(state)
+    if state == Enum.TeleportState.Started then
+        syn.queue_on_teleport([[
+            loadstring(game:HttpGet("https://raw.githubusercontent.com/SwillWay/scripts/main/universal_injector.lua"))()
+        ]])
+    end
+end)
